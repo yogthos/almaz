@@ -218,13 +218,16 @@
             :on-change #(act/set-param! :denoise :detail (/ (double %) 100.0))}])
 
 (defn- sharpen-settings [{:keys [db doc layer]}]
-  (let [{:keys [model amount radius]} layer]
+  (let [{:keys [model amount radius]} layer
+        models [:ai :esrgan :classic]
+        idx (index-of models model)]
     [:vbox {:spacing 4}
-     (when (and (= model :ai) (ap/noisy? (d/estimate doc)) (:id layer) (not (d/denoised-below? db (:id layer))))
-       [:label {:text "Noisy image: AI deblur amplifies noise. Turn on Denoise." :text-color [1 0.75 0.3 1]}])
+     (when (and (not= model :classic) (ap/noisy? (d/estimate doc)) (:id layer)
+                (not (d/denoised-below? db (:id layer))))
+       [:label {:text "Noisy image: AI sharpen amplifies noise. Turn on Denoise." :text-color [1 0.75 0.3 1]}])
      [:label {:text "Model"}]
-     [:enum {:items ["AI deblur" "Unsharp mask"] :value (if (= model :classic) 1 0)
-             :on-change #(act/set-param! :sharpen :model (if (= 1 (long %)) :classic :ai))}]
+     [:enum {:items ["AI deblur" "Real-ESRGAN" "Unsharp mask"] :value idx
+             :on-change #(act/set-param! :sharpen :model (nth models (long %)))}]
      (when (= model :classic)
        [:vbox {:spacing 4}
         [:slider {:label "Radius" :min 0.5 :max 8 :precision 1 :value radius

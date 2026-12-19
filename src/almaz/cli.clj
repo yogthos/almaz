@@ -19,7 +19,7 @@ without a window and writes the results.
 
 Filters (settings follow the flag as key=value):
   --noise   [strength=0..100] [detail=0..100] [enabled=false]
-  --sharpen [strength=0..100] [model=ai|classic] [radius=0.5..8]
+  --sharpen [strength=0..100] [model=ai|esrgan|classic] [radius=0.5..8]
             [amount=0..300] [enabled=false]
   --light   [exposure=-5..5|auto] [contrast=-100..100] [highlights=..]
             [shadows=..] [whites=..] [blacks=..] [saturation=..]
@@ -45,7 +45,7 @@ Results are named <input>-almaz.<ext> and keep the input's EXIF.")
 
 (def ^:private filter-keys
   {:noise   {"strength" :number "detail" :number "enabled" :bool}
-   :sharpen {"strength" :number "model" #{"ai" "classic"} "radius" :number
+   :sharpen {"strength" :number "model" #{"ai" "esrgan" "classic"} "radius" :number
              "amount" :number "enabled" :bool}
    :light   {"exposure" :exposure "contrast" tone-range "highlights" tone-range
              "shadows" tone-range "whites" tone-range "blacks" tone-range
@@ -239,6 +239,7 @@ Results are named <input>-almaz.<ext> and keep the input's EXIF.")
                            (case [kind model]
                              [:denoise :ai] (str " detail " (Math/round (* 100.0 detail)) "%")
                              [:sharpen :ai] " AI deblur"
+                             [:sharpen :esrgan] " Real-ESRGAN"
                              [:sharpen :classic] (str " unsharp radius " radius
                                                       " amount " (Math/round (* 100.0 amount)) "%")
                              [:light :classic] (describe-light f))))))))

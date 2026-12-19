@@ -37,11 +37,6 @@
                true            (conj {:backend :onnxruntime :ep :cpu}))
       [{:backend :onnxruntime :ep :cpu}])))
 
-(defn best
-  "The first device spec in the ordered list."
-  [platform caps]
-  (first (select-backends platform caps)))
-
 (defn detect-platform
   "The current platform: :macos, :linux or :other. ALMAZ_PLATFORM overrides."
   []

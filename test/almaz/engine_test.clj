@@ -68,6 +68,13 @@
       (px/free-image! base)
       (px/free-image! out))))
 
+(deftest model-ids
+  (testing "each AI filter names its registry model; classic filters need none"
+    (is (= :denoise (eng/model-id {:kind :denoise :model :ai})))
+    (is (= :sharpen (eng/model-id {:kind :sharpen :model :ai})))
+    (is (= :esrgan (eng/model-id {:kind :sharpen :model :esrgan})))
+    (is (nil? (eng/model-id {:kind :sharpen :model :classic})))))
+
 (deftest ai-denoise
   (if-not (models/available? :denoise)
     (println "skipping ai-denoise: the denoise model is not downloaded (the app fetches it on first use)")
@@ -84,6 +91,42 @@
           (is (< after (/ before 4)) (str "noise " before " -> " after)))
         (testing "and keeps the image: the mean level is unchanged"
           (is (< (Math/abs (- (first (px/pixel base 300 200)) (first (px/pixel out 300 200)))) 0.06)))
+        (px/free-image! base)
+        (px/free-image! out)))))
+
+(defn- row-gradient [img w y]
+  (let [row (mapv #(first (px/pixel img % y)) (range (dec w)))]
+    (mapv (fn [a b] (Math/abs (- b a))) row (rest row))))
+
+(def ^:private soften-kernel [1.0 4.0 6.0 4.0 1.0])
+
+(defn- blurred-checker
+  "An 8 px checker of 0.3 and 0.7 softened by a 5x5 gaussian."
+  [w h]
+  (let [cell (fn [cx cy] (if (odd? (+ (quot cx 8) (quot cy 8))) 0.7 0.3))
+        sample (fn [x y]
+                 (let [vs (for [[i ki] (map-indexed vector soften-kernel)
+                                [j kj] (map-indexed vector soften-kernel)]
+                            (* ki kj (cell (+ x (- j 2)) (+ y (- i 2)))))]
+                   (/ (reduce + vs) 256.0)))]
+    (filled w h (fn [x y] (let [v (sample x y)] [v v v])))))
+
+(deftest ai-sharpen-real-esrgan
+  (if-not (models/available? :esrgan)
+    (println "skipping ai-sharpen-real-esrgan: the esrgan model is not downloaded (the app fetches it on first use)")
+    (testing "Real-ESRGAN restores detail in a soft blurred checker, tiled"
+      (let [w 160 h 160
+            base (blurred-checker w h)
+            out (px/new-image w h)
+            g0 (apply max (row-gradient base w 80))]
+        (is (= :done (eng/process! {:base base :below [] :out out :focus [0 0]
+                                    :op (eng/op-for {:kind :sharpen :model :esrgan}
+                                                    (models/session :esrgan))})))
+        (is (> (apply max (row-gradient out w 80)) (* 1.5 g0)) "edges steepen")
+        (is (every? #(<= -1e-4 % 1.0001)
+                    (map first (for [y [0 80 159] x [0 80 159]] (px/pixel out x y)))))
+        (testing "and the overall level stays close"
+          (is (< (Math/abs (- (first (px/pixel base 80 80)) (first (px/pixel out 80 80)))) 0.25)))
         (px/free-image! base)
         (px/free-image! out)))))
 
