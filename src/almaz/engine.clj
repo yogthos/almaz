@@ -51,6 +51,7 @@
   (case [kind model]
     [:denoise :ai] (model-op session (or detail 0.0))
     [:sharpen :ai] (model-op session 0.0)
+    [:sharpen :esrgan] (model-op session 0.0)
     [:sharpen :classic]
     (let [block 256
           radius (double (or radius 1.5))]
@@ -62,7 +63,11 @@
 (defn model-id
   "Which model a layer needs, or nil for a classic filter."
   [{:keys [kind model]}]
-  (when (= :ai model) kind))
+  (case [kind model]
+    [:denoise :ai] :denoise
+    [:sharpen :ai] :sharpen
+    [:sharpen :esrgan] :esrgan
+    nil))
 
 (def ^:private empty-mask 1e-3)
 

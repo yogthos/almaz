@@ -23,6 +23,10 @@
       (is (= :tiff16 (:format o)))
       (is (= 80 (:quality o)))
       (is (empty? (:errors o)))))
+  (testing "Real-ESRGAN is a sharpen model choice"
+    (let [o (cli/parse ["--sharpen" "model=esrgan" "x.png"])]
+      (is (= {:sharpen {:model :esrgan}} (:filters o)))
+      (is (empty? (:errors o)))))
   (testing "bare flags and flags that turn a filter off"
     (let [o (cli/parse ["--noise" "--sharpen" "enabled=false" "--override" "--showSettings" "x.png"])]
       (is (= {:noise {} :sharpen {:enabled false}} (:filters o)))
@@ -72,7 +76,10 @@
   (is (= "DSC_1-almaz.png" (cli/output-path {:format :png16} "DSC_1.NEF"))))
 
 (deftest describing
-  (is (string? (cli/describe "a.NEF" noisy-soft (cli/plan {:filters {}} noisy-soft)))))
+  (is (string? (cli/describe "a.NEF" noisy-soft (cli/plan {:filters {}} noisy-soft))))
+  (is (re-find #"Real-ESRGAN"
+               (cli/describe "a.NEF" noisy-soft
+                             (cli/plan {:override true :filters {:sharpen {:model :esrgan}}} noisy-soft)))))
 
 (deftest a-small-batch
   (testing "a classic sharpen over a PNG, end to end, no models needed"

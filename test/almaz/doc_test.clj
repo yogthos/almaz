@@ -56,6 +56,9 @@
       (is (= (get-in d/kinds [:denoise :params]) (d/params l)))))
   (testing "a layer must belong to an existing document"
     (is (thrown? Exception (d/ensure-layer db0 99 :denoise))))
+  (testing "the schema accepts Real-ESRGAN as a sharpen model"
+    (let [[db id] (d/ensure-layer db0 1 :sharpen)]
+      (is (= :esrgan (:model (d/layer (d/set-param db id :model :esrgan) id))))))
   (testing "opacity stays within [0, 1]"
     (let [[db id] (d/ensure-layer db0 1 :denoise)]
       (is (thrown? Exception (d/update-layer db id assoc :opacity 1.5))))))

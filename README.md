@@ -30,7 +30,9 @@ See [PLAN.md](PLAN.md) for the target analysis and plan.
   through its **strength** and its own **mask**. Masks are painted with a soft
   round brush (size, hardness) and have a **feather** (gaussian) so edges blend
   smoothly into the layer below; Fill, Clear and Invert act on the whole mask.
-- The sidebar has three tabs. **Enhance**: Denoise and Sharpen. **Color**:
+- The sidebar has three tabs. **Enhance**: Denoise and Sharpen. Sharpen offers
+  NAFNet deblur (AI), Real-ESRGAN x4plus (strong detail reconstruction) or a
+  classic unsharp mask. **Color**:
   Light (exposure, contrast, highlights, shadows, whites, blacks, saturation,
   auto exposure), Levels (black/grey/white per channel over a histogram, with
   pickers), Curves (Luminance, RGB, Red, Green or Blue: click to add a point,
@@ -147,12 +149,16 @@ dialog.
 
 ## Models
 
-Both are official NAFNet checkpoints (megvii-research; MIT, with parts from
-BasicSR under Apache-2.0), exported to fixed 512x512 ONNX graphs. The app
-downloads them on first use from the
-[`models-v1` release](https://github.com/yogthos/almaz/releases/tag/models-v1)
-and verifies each against its pinned SHA-256 (`almaz.models/registry`) before
-using it. They go to `~/Library/Application Support/almaz/models` on macOS,
+Denoise and deblur use official NAFNet checkpoints (megvii-research; MIT,
+with parts from BasicSR under Apache-2.0), exported to fixed 512x512 ONNX
+graphs and published on the
+[`models-v1` release](https://github.com/yogthos/almaz/releases/tag/models-v1).
+The strong Sharpen model is Real-ESRGAN_x4plus (xinntao/Real-ESRGAN;
+BSD-3-Clause), exported to a fixed 128x128 ONNX graph on the
+[`models-v3` release](https://github.com/yogthos/almaz/releases/tag/models-v3).
+The app downloads them on first use and verifies each against its pinned
+SHA-256 (`almaz.models/registry`) before using it. They go to
+`~/Library/Application Support/almaz/models` on macOS,
 `$XDG_DATA_HOME/almaz/models` (or `~/.local/share/almaz/models`) on Linux,
 `models/almaz` in a source checkout, or `$ALMAZ_MODELS` when set.
 
@@ -172,6 +178,20 @@ native/tools/venv/bin/python native/tools/export_nafnet.py \
   models/ckpt/NAFNet-SIDD-width64.pth models/almaz/nafnet-sidd-512.onnx --arch sidd
 native/tools/venv/bin/python native/tools/export_nafnet.py \
   models/ckpt/NAFNet-REDS-width64.pth models/almaz/nafnet-reds-512.onnx --arch reds
+```
+
+`native/tools/export_esrgan.py` defines Real-ESRGAN's RRDBNet inline and
+exports a fixed 128x128 graph that upscales 4x internally, then box-averages
+back to the tile size, so it runs as a same-size strong sharpen through the
+same tiled pipeline:
+
+```sh
+curl -L -o models/ckpt/RealESRGAN_x4plus.pth \
+  https://github.com/xinntao/Real-ESRGAN/releases/download/v0.1.0/RealESRGAN_x4plus.pth
+# sha256: 4fa0d389... (checkpoint)
+native/tools/venv/bin/python native/tools/export_esrgan.py \
+  models/ckpt/RealESRGAN_x4plus.pth models/almaz/realesrgan-x4plus-128.onnx
+# sha256: 6f41d74d... (exported ONNX)
 ```
 
 The first run on macOS compiles each model for Core ML (cached in
@@ -262,6 +282,7 @@ Batch processing (no window) whenever an option is given:
 ```sh
 jolt run --showSettings DSC_9852.NEF                     # autopilot picks the filters
 jolt run --noise strength=60 -o out *.NEF                # adjust what autopilot chose
+jolt run --override --sharpen model=esrgan x.jpg         # strong Real-ESRGAN sharpen
 jolt run --override --sharpen model=classic radius=2 x.jpg   # exactly these filters
 jolt run --light exposure=auto contrast=15 *.NEF         # light adjustments on top
 jolt run --help                                          # every option
@@ -290,4 +311,6 @@ the UI in smoke tests).
 
 GPL-3.0 (glimmer-bui's BUI kit and the shims are GPL). The NAFNet
 weights are MIT licensed (Copyright (c) 2022 megvii-model), with parts from
-BasicSR under Apache-2.0; the release ships their license text.
+BasicSR under Apache-2.0; the release ships their license text. The
+Real-ESRGAN_x4plus weights are BSD-3-Clause (Copyright (c) 2021 Xintao Wang);
+the `models-v3` release ships its license text.

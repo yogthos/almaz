@@ -1,12 +1,18 @@
 (ns almaz.models
   "The restoration models: where they live, fetching them, and their sessions.
 
-   Both are official NAFNet checkpoints (megvii-research; MIT, with parts
-   from BasicSR under Apache-2.0) exported by native/tools/export_nafnet.py to
-   fixed 512x512 ONNX graphs, published on the almaz `models-v1` release with
-   pinned SHA-256s and fetched on first use:
+   Denoise and deblur are official NAFNet checkpoints (megvii-research; MIT,
+   with parts from BasicSR under Apache-2.0) exported by
+   native/tools/export_nafnet.py to fixed 512x512 ONNX graphs, published on
+   the almaz `models-v1` release with pinned SHA-256s and fetched on first
+   use:
      :denoise  NAFNet-SIDD-width64  real sensor noise
      :sharpen  NAFNet-REDS-width64  deblur (motion/defocus, compression)
+   The strong sharpen model is Real-ESRGAN_x4plus (xinntao/Real-ESRGAN;
+   BSD-3-Clause) exported by native/tools/export_esrgan.py to a fixed
+   128x128 ONNX graph (4x internally, box-averaged back to the tile size),
+   published on `models-v3`:
+     :esrgan   Real-ESRGAN x4plus  strong detail/sharpen
 
    One ONNX file per model; the device comes from almaz.infer.ep (Core ML
    through ONNX Runtime on macOS, CUDA/TensorRT/CPU on Linux). Sessions load
@@ -23,6 +29,7 @@
 
 (def ^:private release "https://github.com/yogthos/almaz/releases/download/models-v1/")
 (def ^:private release-v2 "https://github.com/yogthos/almaz/releases/download/models-v2/")
+(def ^:private release-v3 "https://github.com/yogthos/almaz/releases/download/models-v3/")
 
 (def registry
   {:denoise {:label "NAFNet SIDD" :file "nafnet-sidd-512.onnx"
@@ -33,6 +40,10 @@
              :url (str release "nafnet-reds-512.onnx") :size 272001345
              :sha256 "d7efe9457c3e164cda36f3b6c166c96f90ee10b05cf92dc141c16dabbf9f4a08"
              :inputs ["image"] :outputs ["output"] :block 512 :overlap 64}
+   :esrgan {:label "Real-ESRGAN x4plus" :file "realesrgan-x4plus-128.onnx"
+            :url (str release-v3 "realesrgan-x4plus-128.onnx") :size 67052045
+            :sha256 "6f41d74d198ffbdbaf61a252d0d93741dc13bc8bf31fde4b459b880f5377e569"
+            :inputs ["image"] :outputs ["output"] :block 128 :overlap 16}
    ;; automatic masks (almaz.segment). Subject: BiRefNet-lite (ZhengPeng7,
    ;; MIT) as onnx-community publishes it, logits for the salient object.
    :subject {:label "BiRefNet lite" :file "birefnet-lite-1024.onnx"

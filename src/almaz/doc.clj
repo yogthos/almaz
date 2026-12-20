@@ -130,7 +130,7 @@
     [:kind        :keyword :check [contains? (set (keys kinds)) :kind]]
     [:enabled     :bool    :default true]
     [:opacity     :real    :default 1.0 :check [:and [>= :opacity 0.0] [<= :opacity 1.0]]]
-    [:model       :keyword :check [contains? #{:ai :classic} :model]]
+    [:model       :keyword :check [contains? #{:ai :esrgan :classic} :model]]
     [:detail      :real    :default 0.0]
     [:amount      :real    :default 1.0]
     [:radius      :real    :default 1.5]
